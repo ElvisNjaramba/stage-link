@@ -1,9 +1,12 @@
 from pathlib import Path
 from datetime import timedelta
+import os
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+load_dotenv(BASE_DIR / ".env")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
@@ -14,7 +17,7 @@ SECRET_KEY = 'django-insecure-+07%rnl-4)rq8r%)r*ii2_^=!y2l^jly!&bz#*0c6w(wnjy#b_
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -30,6 +33,7 @@ INSTALLED_APPS = [
     #CUSTOM APPS
     'authentication',
     'base',
+    'payments',
 
     #REST FRAMEWORK
     'rest_framework',
@@ -138,3 +142,9 @@ STATICFILES_DIRS = [BASE_DIR, 'static/']
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+MPESA_KEY = os.getenv("MPESA_KEY")
+MPESA_SECRET = os.getenv("MPESA_SECRET")
+MPESA_SHORTCODE = os.getenv("MPESA_SHORTCODE")
+MPESA_PASSKEY = os.getenv("MPESA_PASSKEY")
+MPESA_CALLBACK_URL = os.getenv("MPESA_CALLBACK_URL")
