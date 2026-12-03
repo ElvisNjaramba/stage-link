@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../api/axios";
+import { register } from "../api/auth";
+import { homeFor, useAuth } from "../hooks/useAuth";
 
 export default function Register() {
   const navigate = useNavigate();
+  const { signIn } = useAuth();
 
   const [form, setForm] = useState({
     username: "",
@@ -26,18 +28,11 @@ export default function Register() {
     setLoading(true);
 
     try {
-      const res = await api.post("auth/register/", form);
+      const res = await register(form);
 
-      // ✅ Save JWT tokens (auto-login)
-      localStorage.setItem("access", res.data.tokens.access);
-      localStorage.setItem("refresh", res.data.tokens.refresh);
-
-      // ✅ Redirect based on role
-      if (res.data.role === "creator") {
-        navigate("/payment");
-      } else {
-        navigate("/login");
-      }
+      // Auto-login, then land where this kind of user belongs
+      const user = await signIn(res.tokens);
+      navigate(user.role === "creator" ? "/payment" : homeFor(user), { replace: true });
 
     } catch (err) {
       setError(

@@ -1,0 +1,67 @@
+# One command for the whole dev stack:  docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: stagelink
+      POSTGRES_USER: stagelink
+      POSTGRES_PASSWORD: stagelink
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stagelink -d stagelink"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./stagelink
+    # Secrets (M-Pesa keys, DJANGO_SECRET_KEY) come from stagelink/.env,
+    # which is git-ignored. Copy stagelink/.env.example to create it.
+    env_file:
+      - ./stagelink/.env
+    environment:
+      DB_NAME: stagelink
+      DB_USER: stagelink
+      DB_PASSWORD: stagelink
+      DB_HOST: db
+      DB_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./stagelink:/app
+      # So the "committed schema is current" test can see docs/openapi.yaml
+      - ./docs:/docs:ro
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_URL: http://127.0.0.1:8000/api/
+    depends_on:
+      - backend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+volumes:
+  pgdata:

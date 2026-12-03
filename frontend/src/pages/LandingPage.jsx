@@ -1,4 +1,6 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { homeFor, useAuth } from '../hooks/useAuth';
 import {
   Users,
   Calendar,
@@ -116,6 +118,10 @@ const liveStreams = [
 ];
 
 export default function LandingPage() {
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
+  const accountPath = user?.role === 'creator' ? homeFor(user) : '/user/profile';
+
   return (
     <div className="bg-white min-h-screen">
       {/* Navigation */}
@@ -132,13 +138,46 @@ export default function LandingPage() {
               <a href="#" className="text-gray-700 hover:text-indigo-600">Home</a>
               <a href="#" className="text-gray-700 hover:text-indigo-600">Events</a>
               <a href="#" className="text-gray-700 hover:text-indigo-600">Creators</a>
-              <a href="#" className="text-gray-700 hover:text-indigo-600">Live</a>
+              <a
+                href="/live"
+                onClick={(e) => { e.preventDefault(); navigate('/live'); }}
+                className="text-gray-700 hover:text-indigo-600"
+              >
+                Live
+              </a>
             </div>
             <div className="flex items-center gap-4">
-              <button className="text-gray-700 hover:text-indigo-600 font-medium">Sign In</button>
-              <button className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium">
-                Get Started
-              </button>
+              {user ? (
+                <>
+                  <button
+                    onClick={() => { signOut(); navigate('/login'); }}
+                    className="text-gray-700 hover:text-indigo-600 font-medium"
+                  >
+                    Sign Out
+                  </button>
+                  <button
+                    onClick={() => navigate(accountPath)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium"
+                  >
+                    {user.role === 'creator' ? 'Dashboard' : 'My Profile'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => navigate('/login')}
+                    className="text-gray-700 hover:text-indigo-600 font-medium"
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    onClick={() => navigate('/register')}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium"
+                  >
+                    Get Started
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -159,7 +198,10 @@ export default function LandingPage() {
                 <button className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-semibold flex items-center gap-2">
                   Explore Events <ChevronRight className="h-5 w-5" />
                 </button>
-                <button className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg font-semibold">
+                <button
+                  onClick={() => navigate(user ? accountPath : '/register')}
+                  className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg font-semibold"
+                >
                   Become a Creator
                 </button>
               </div>

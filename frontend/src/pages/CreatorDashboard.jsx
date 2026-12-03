@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Menu,
   X,
@@ -141,6 +142,7 @@ const liveStream = {
 };
 
 export default function CreatorDashboard() {
+  const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const navigation = [
@@ -410,7 +412,10 @@ export default function CreatorDashboard() {
                         <Video className="h-6 w-6 text-gray-400" />
                       </div>
                       <p className="text-gray-600 mb-4">You're not live right now</p>
-                      <button className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium w-full">
+                      <button
+                        onClick={() => navigate('/studio/live')}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium w-full"
+                      >
                         Go Live
                       </button>
                     </div>

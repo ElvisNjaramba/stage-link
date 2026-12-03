@@ -1,50 +1,70 @@
-import requests
 import base64
 from datetime import datetime
+
+import requests
 from django.conf import settings
 
-CONSUMER_KEY = settings.MPESA_KEY
-CONSUMER_SECRET = settings.MPESA_SECRET
-SHORTCODE = settings.MPESA_SHORTCODE
-PASSKEY = settings.MPESA_PASSKEY
-CALLBACK_URL = settings.MPESA_CALLBACK_URL
+TIMEOUT = 20
+
+
+def _timestamp():
+    return datetime.now().strftime("%Y%m%d%H%M%S")
+
+
+def _password(timestamp):
+    raw = f"{settings.MPESA_SHORTCODE}{settings.MPESA_PASSKEY}{timestamp}"
+    return base64.b64encode(raw.encode()).decode()
 
 
 def get_token():
-    url = "https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials"
-    response = requests.get(url, auth=(CONSUMER_KEY, CONSUMER_SECRET))
+    url = f"{settings.MPESA_BASE_URL}/oauth/v1/generate?grant_type=client_credentials"
+    response = requests.get(
+        url, auth=(settings.MPESA_KEY, settings.MPESA_SECRET), timeout=TIMEOUT
+    )
     response.raise_for_status()
     return response.json()["access_token"]
 
 
-def stk_push(phone, amount, account_ref):
-    token = get_token()
-
-    timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
-    password = base64.b64encode(
-        f"{SHORTCODE}{PASSKEY}{timestamp}".encode()
-    ).decode()
-
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json"
-    }
-
-    payload = {
-        "BusinessShortCode": SHORTCODE,
-        "Password": password,
-        "Timestamp": timestamp,
-        "TransactionType": "CustomerPayBillOnline",
-        "Amount": amount,
-        "PartyA": phone,
-        "PartyB": SHORTCODE,
-        "PhoneNumber": phone,
-        "CallBackURL": CALLBACK_URL,
-        "AccountReference": account_ref,
-        "TransactionDesc": "Creator Onboarding Fee"
-    }
-
-    url = "https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest"
-    response = requests.post(url, json=payload, headers=headers)
+def _post(path, payload):
+    response = requests.post(
+        f"{settings.MPESA_BASE_URL}{path}",
+        json=payload,
+        headers={"Authorization": f"Bearer {get_token()}"},
+        timeout=TIMEOUT,
+    )
     response.raise_for_status()
     return response.json()
+
+
+def stk_push(phone, amount, account_ref, description="Stage Link payment"):
+    timestamp = _timestamp()
+    return _post(
+        "/mpesa/stkpush/v1/processrequest",
+        {
+            "BusinessShortCode": settings.MPESA_SHORTCODE,
+            "Password": _password(timestamp),
+            "Timestamp": timestamp,
+            "TransactionType": "CustomerPayBillOnline",
+            "Amount": amount,
+            "PartyA": phone,
+            "PartyB": settings.MPESA_SHORTCODE,
+            "PhoneNumber": phone,
+            "CallBackURL": settings.MPESA_CALLBACK_URL,
+            "AccountReference": account_ref,
+            "TransactionDesc": description,
+        },
+    )
+
+
+def stk_query(checkout_request_id):
+    """Ask Daraja what actually happened to a given STK push."""
+    timestamp = _timestamp()
+    return _post(
+        "/mpesa/stkpushquery/v1/query",
+        {
+            "BusinessShortCode": settings.MPESA_SHORTCODE,
+            "Password": _password(timestamp),
+            "Timestamp": timestamp,
+            "CheckoutRequestID": checkout_request_id,
+        },
+    )

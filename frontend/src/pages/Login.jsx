@@ -1,14 +1,18 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import api from "../api/axios";
+import { useLocation, useNavigate } from "react-router-dom";
+import { login } from "../api/auth";
+import { homeFor, useAuth } from "../hooks/useAuth";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { signIn } = useAuth();
   const [form, setForm] = useState({
     username: "",
     password: "",
   });
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -17,25 +21,22 @@ export default function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
     try {
-      // 1. Login
-      const res = await api.post("auth/login/", form);
+      const tokens = await login(form);
+      const user = await signIn(tokens);
 
-      localStorage.setItem("access", res.data.access);
-      localStorage.setItem("refresh", res.data.refresh);
-
-      // 2. Fetch user info
-      const me = await api.get("auth/me/");
-
-      // 3. Redirect by role
-      if (me.data.role === "creator") {
-        navigate("/creator/dashboard");
-      } else {
-        navigate("/");
-      }
+      // Go back to where a guard sent us from, else to the role's home.
+      navigate(location.state?.from?.pathname || homeFor(user), { replace: true });
     } catch (err) {
-      setError("Invalid username or password");
+      setError(
+        err.response?.status === 401
+          ? "Invalid username or password"
+          : "Could not reach the server. Please try again."
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -71,9 +72,10 @@ export default function Login() {
 
         <button
           type="submit"
-          className="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700"
+          disabled={loading}
+          className="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 disabled:opacity-60"
         >
-          Login
+          {loading ? "Signing in…" : "Login"}
         </button>
       </form>
     </div>

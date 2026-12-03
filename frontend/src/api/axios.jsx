@@ -1,7 +1,9 @@
 import axios from "axios";
 
+export const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api/";
+
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000/api/",
+  baseURL: API_URL,
   headers: {
     "Content-Type": "application/json",
   },
@@ -34,11 +36,16 @@ api.interceptors.response.use(
 
       try {
         const res = await axios.post(
-          "http://127.0.0.1:8000/api/auth/refresh/",
+          `${API_URL}auth/refresh/`,
           { refresh: localStorage.getItem("refresh") }
         );
 
         localStorage.setItem("access", res.data.access);
+        // Refresh tokens rotate and the old one is blacklisted, so the new
+        // one must be stored or the next refresh will fail.
+        if (res.data.refresh) {
+          localStorage.setItem("refresh", res.data.refresh);
+        }
         originalRequest.headers.Authorization = `Bearer ${res.data.access}`;
 
         return api(originalRequest);

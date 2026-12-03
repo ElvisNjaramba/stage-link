@@ -1,0 +1,681 @@
+openapi: 3.0.3
+info:
+  title: Stage Link API
+  version: 0.1.0
+  description: Live, events, tickets, replay and AI. One API for web and Android.
+paths:
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPairRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPairRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPairRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenObtainPair'
+          description: ''
+  /api/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/auth/refresh/:
+    post:
+      operationId: auth_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/auth/register/:
+    post:
+      operationId: auth_register_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterRequestRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/payments/{id}/status/:
+    get:
+      operationId: payments_status_retrieve
+      description: Polled by the clients while the STK prompt is pending.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - payments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentStatus'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/payments/callback/:
+    post:
+      operationId: payments_callback_create
+      description: Called by Safaricom only. Not for clients.
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DarajaAck'
+          description: ''
+  /api/payments/mpesa/:
+    post:
+      operationId: payments_mpesa_create
+      tags:
+      - payments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StkInitiated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/streams/:
+    post:
+      operationId: streams_create
+      tags:
+      - streams
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStreamRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateStreamRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateStreamRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stream'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/streams/{id}/:
+    get:
+      operationId: streams_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - streams
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stream'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/streams/{id}/end/:
+    post:
+      operationId: streams_end_create
+      description: 'Idempotent: ending an ended live returns it unchanged.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - streams
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stream'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/streams/{id}/join/:
+    get:
+      operationId: streams_join_retrieve
+      description: Watch-only token for a live stream. Requires a signed-in user.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - streams
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinStreamResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/streams/{id}/start/:
+    post:
+      operationId: streams_start_create
+      description: 'Marks the stream live and returns a publisher token. Safe to call
+        again while live: the host gets a fresh token to reconnect.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - streams
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartStreamResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/streams/live/:
+    get:
+      operationId: streams_live_list
+      tags:
+      - streams
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Stream'
+          description: ''
+components:
+  schemas:
+    CreateStreamRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        category:
+          type: string
+          maxLength: 50
+      required:
+      - title
+    DarajaAck:
+      type: object
+      properties:
+        ResultCode:
+          type: integer
+        ResultDesc:
+          type: string
+      required:
+      - ResultCode
+      - ResultDesc
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+      - error
+    JoinStreamResponse:
+      type: object
+      properties:
+        stream:
+          $ref: '#/components/schemas/Stream'
+        livekit:
+          $ref: '#/components/schemas/LiveKitCredentials'
+        chat_ws_path:
+          type: string
+          description: Append ?token=<access JWT>. Available from Day 9.
+      required:
+      - chat_ws_path
+      - livekit
+      - stream
+    LiveKitCredentials:
+      type: object
+      properties:
+        url:
+          type: string
+          description: LiveKit server URL (wss://...)
+        token:
+          type: string
+          description: Short-lived JWT; permissions are inside it
+        expires_in:
+          type: integer
+          description: Seconds until the token can no longer be used to join
+      required:
+      - expires_in
+      - token
+      - url
+    Me:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        can_go_live:
+          type: boolean
+          description: 'Creators only: true once the activation fee is paid'
+      required:
+      - can_go_live
+      - email
+      - id
+      - role
+      - username
+    PaymentStatus:
+      type: object
+      properties:
+        id:
+          type: integer
+        purpose:
+          $ref: '#/components/schemas/PurposeEnum'
+        amount:
+          type: integer
+        status:
+          $ref: '#/components/schemas/PaymentStatusStatusEnum'
+        result_desc:
+          type: string
+      required:
+      - amount
+      - id
+      - purpose
+      - result_desc
+      - status
+    PaymentStatusStatusEnum:
+      enum:
+      - pending
+      - success
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `success` - Success
+        * `failed` - Failed
+    PurposeEnum:
+      enum:
+      - creator_activation
+      type: string
+      description: '* `creator_activation` - Creator activation'
+    RegisterRequestRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          default: user
+        phone:
+          type: string
+          nullable: true
+          description: 2547XXXXXXXX
+      required:
+      - email
+      - password
+      - username
+    RegisterResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        tokens:
+          $ref: '#/components/schemas/TokenPair'
+        role:
+          type: string
+      required:
+      - message
+      - role
+      - tokens
+    RoleEnum:
+      enum:
+      - user
+      - creator
+      type: string
+      description: |-
+        * `user` - user
+        * `creator` - creator
+    StartStreamResponse:
+      type: object
+      properties:
+        stream:
+          $ref: '#/components/schemas/Stream'
+        livekit:
+          $ref: '#/components/schemas/LiveKitCredentials'
+      required:
+      - livekit
+      - stream
+    StkInitiated:
+      type: object
+      properties:
+        status:
+          type: string
+        transaction_id:
+          type: integer
+      required:
+      - status
+      - transaction_id
+    Stream:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        category:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StreamStatusEnum'
+          readOnly: true
+        creator:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - creator
+      - ended_at
+      - id
+      - started_at
+      - status
+      - title
+    StreamStatusEnum:
+      enum:
+      - scheduled
+      - live
+      - ended
+      type: string
+      description: |-
+        * `scheduled` - Scheduled
+        * `live` - Live
+        * `ended` - Ended
+    TokenObtainPair:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - refresh
+    TokenObtainPairRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - password
+      - username
+    TokenPair:
+      type: object
+      properties:
+        refresh:
+          type: string
+        access:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
